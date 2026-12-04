@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (98.3%)
+**Grade: A+** (100.0%)
 
 | Metric | Value |
 | ------ | ----- |
 | Files | 7 |
-| Issues | 1 |
+| Issues | 0 |
 
 ## Checks
 
@@ -13,17 +13,12 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 85% |
+| gocyclo | 100% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
 
-## Issues
-
-### gocyclo
-
-- `process.go`
-  - Line 38: cyclomatic complexity 17 for function FilterProcess
+No issues found. Nice work!
 
 ---
 
