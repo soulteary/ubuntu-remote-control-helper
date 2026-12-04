@@ -73,30 +73,31 @@ func FilterProcess(program string) ([]Process, error) {
 				continue
 			}
 
-			// only handle processes of the current user, e.g. skip the system-level
-			// gnome-remote-desktop daemon used for remote login on newer Ubuntu
-			info, err := os.Stat(fmt.Sprintf("/proc/%d", pid))
-			if err != nil {
-				continue
+			if candidate, ok := readUserProcess(pid, uid, program); ok {
+				process = append(process, candidate)
 			}
-			if stat, ok := info.Sys().(*syscall.Stat_t); !ok || stat.Uid != uid {
-				continue
-			}
-
-			cmd, err := os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", pid))
-			if err != nil {
-				continue
-			}
-			if !IsProgramCmdline(cmd, program) || IsOtherRemoteDesktopMode(cmd) {
-				continue
-			}
-
-			cmdLine := strings.TrimSpace(strings.ReplaceAll(string(cmd), "\x00", " "))
-			process = append(process, Process{PID: pid, CMD: cmdLine})
 		}
 	}
 
 	return process, nil
+}
+
+// readUserProcess only accepts processes owned by the current user. This also
+// skips the system GNOME Remote Desktop daemon used for remote login.
+func readUserProcess(pid int, uid uint32, program string) (Process, bool) {
+	info, err := os.Stat(fmt.Sprintf("/proc/%d", pid))
+	if err != nil {
+		return Process{}, false
+	}
+	if stat, ok := info.Sys().(*syscall.Stat_t); !ok || stat.Uid != uid {
+		return Process{}, false
+	}
+	cmd, err := os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", pid))
+	if err != nil || !IsProgramCmdline(cmd, program) || IsOtherRemoteDesktopMode(cmd) {
+		return Process{}, false
+	}
+	cmdLine := strings.TrimSpace(strings.ReplaceAll(string(cmd), "\x00", " "))
+	return Process{PID: pid, CMD: cmdLine}, true
 }
 
 // Check if a process exists based on its PID
